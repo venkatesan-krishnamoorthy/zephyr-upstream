@@ -95,6 +95,21 @@ def test_if_get_command_returns_proper_string_5(patched_which, device: HardwareA
 
 
 @mock.patch('shutil.which', return_value='west')
+def test_if_get_command_returns_proper_string_xds110(
+    patched_which, device: HardwareAdapter
+) -> None:
+    device.device_config.build_dir = Path('build')
+    device.device_config.runner = 'openocd'
+    device.device_config.product = 'XDS110 (03.00.00.41) Embed with CMSIS-DAP'
+    device.generate_command()
+    assert isinstance(device.command, list)
+    assert device.command == [
+        'west', 'flash', '--no-rebuild', '--build-dir', 'build', '--runner', 'openocd',
+        '--', '--cmd-pre-init', 'adapter serial p_id'
+    ]
+
+
+@mock.patch('shutil.which', return_value='west')
 def test_if_get_command_returns_proper_string_6(patched_which, device: HardwareAdapter) -> None:
     device.device_config.build_dir = Path('build')
     device.device_config.runner = 'jlink'

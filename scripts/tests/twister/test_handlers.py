@@ -923,6 +923,15 @@ TESTDATA_13 = [
     (
         None,
         'openocd',
+        'XDS110 (03.00.00.41) Embed with CMSIS-DAP',
+        None,
+        ['west', 'flash', '--no-rebuild', '-d', '$build_dir',
+         '--runner', 'openocd', '--base-param1', '--base-param2',
+         '--', '--cmd-pre-init', 'adapter serial 12345', '--runner-param1', '--runner-param2']
+    ),
+    (
+        None,
+        'openocd',
         'Raspberry Pi Debug Probe (CMSIS-DAP)',
         None,
         ['west', 'flash', '--no-rebuild', '-d', '$build_dir',
@@ -975,7 +984,8 @@ TESTDATA_13_2 = [(True), (False)]
     ids=['default', '--west-flash', 'one west flash value',
          'multiple west flash values', 'generic runner', 'pyocd',
          'nrfjprog', 'openocd, STM32 STLink', 'openocd, STLINK-v3',
-         'openocd, EDBG CMSIS-DAP', 'openocd, Raspberry Pi Debug Probe (CMSIS-DAP)',
+         'openocd, EDBG CMSIS-DAP', 'openocd, XDS110',
+         'openocd, Raspberry Pi Debug Probe (CMSIS-DAP)',
          'jlink', 'stm32cubeprogrammer', 'flash_command', 'flash_command with args']
 )
 @pytest.mark.parametrize('hardware_probe', TESTDATA_13_2, ids=['probe', 'id'])
