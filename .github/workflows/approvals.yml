@@ -1,0 +1,58 @@
+name: approvals
+
+# Require MIN_APPROVALS approvals from the listed reviewers. Reviewers need no
+# write access: approvals are read from the reviews API, so external
+# contributors can be listed. The result is posted as the "approvals" commit
+# status, which the branch ruleset must require.
+#
+# workflow_run always executes the workflow file from the default branch, so a
+# PR cannot change the list or the check that judges it.
+
+on:
+  workflow_run:
+    workflows: ["approvals trigger"]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: read
+  statuses: write
+
+env:
+  MIN_APPROVALS: 2
+  # One GitHub login per line.
+  APPROVERS: |
+    REPLACE_ME_user1
+    REPLACE_ME_user2
+    REPLACE_ME_user3
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr_number
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Count approvals from the list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          PR=$(tr -dc '0-9' < pr_number)
+          read -r HEAD AUTHOR < <(gh api "repos/$REPO/pulls/$PR" \
+            --jq '[.head.sha, .user.login] | @tsv')
+          printf '%s\n' "$APPROVERS" | sed '/^$/d' > list.txt
+          # Latest review per user, on the current head commit only, so a
+          # push after an approval resets the count.
+          gh api --paginate "repos/$REPO/pulls/$PR/reviews" \
+            --jq ".[] | select(.commit_id==\"$HEAD\") | [.user.login, .state] | @tsv" \
+            | awk '{s[$1]=$2} END{for(u in s) if(s[u]=="APPROVED") print u}' > approved.txt
+          n=$(grep -ixFf list.txt approved.txt | grep -ixvF "$AUTHOR" | wc -l)
+          echo "approvals from the list: $n (need $MIN_APPROVALS)"
+          if [ "$n" -ge "$MIN_APPROVALS" ]; then state=success; else state=pending; fi
+          gh api "repos/$REPO/statuses/$HEAD" -f state="$state" -f context=approvals \
+            -f description="$n of $MIN_APPROVALS approvals from the approver list"

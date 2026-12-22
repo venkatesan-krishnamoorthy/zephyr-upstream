@@ -1,0 +1,27 @@
+name: approvals trigger
+
+# Unprivileged half of the approvals check. It only records the PR number so
+# that the "approvals" workflow (which runs from the default branch) re-runs on
+# every push and every review.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record PR number
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: echo "$PR_NUMBER" > pr_number
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr_number
+          path: pr_number
